@@ -61,6 +61,8 @@ python src/run_analysis.py
 
 **Live dashboard:** [Checkout A/B Test Dashboard on Tableau Public](https://public.tableau.com/app/profile/avinaya.khadka/viz/CheckoutABTestDashboard/CheckoutABTestDashboard)
 
+![Checkout A/B Test Dashboard](tableau/screenshots/checkout_ab_dashboard.png)
+
 The dashboard shows the checkout funnel by variant, conversion by variant, conversion by device / traffic source /
 region (control vs treatment side by side), and payment-page latency vs completion.
 
