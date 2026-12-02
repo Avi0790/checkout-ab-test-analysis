@@ -76,8 +76,22 @@ def datasource_xml(key, path):
         f"</named-connection></named-connections>"
         f"<relation connection='textscan.{key}0001' name={qa(fn)} table={qa('[' + fn.replace('.csv', '#csv') + ']')} type='table'>"
         f"<columns character-set='UTF-8' header='yes' locale='en_US' separator=','>{cols}</columns></relation>"
-        f"</connection>{fields}{calcs}</datasource>"
+        f"</connection>{fields}{calcs}"
+        f"<extract count='-1' enabled='true' units='records'>"
+        f"<connection access_mode='readonly' authentication='auth-none' author-locale='en_US' class='hyper' "
+        f"dbname='Data/Extracts/{key}.hyper' default-settings='yes' schema='Extract' sslmode='' tablename='Extract' "
+        f"update-time='12/2/2026 9:00:00 AM' username='tableau_internal_user'>"
+        f"<relation name='Extract' table='[Extract].[Extract]' type='table' /></connection></extract>"
+        f"</datasource>"
     )
+
+
+def rows_xml(ds, rows):
+    if not rows:
+        return ""
+    if isinstance(rows, tuple):
+        return "(" + " / ".join(f"[{ds}].{r}" for r in rows) + ")"
+    return f"[{ds}].{rows}"
 
 
 def worksheet(name, key, rows, cols, deps, mark="Bar", color=None, text=None, sort=None):
@@ -101,9 +115,47 @@ def worksheet(name, key, rows, cols, deps, mark="Bar", color=None, text=None, so
         f"<aggregation value='true' /></view><style />"
         f"<panes><pane id='2' selection-relaxation-option='selection-relaxation-disallow'>"
         f"<view><breakdown value='auto' /></view><mark class='{mark}' />{enc}{labels}</pane></panes>"
-        f"<rows>{'[' + ds + '].' + rows if rows else ''}</rows><cols>{'[' + ds + '].' + cols if cols else ''}</cols>"
+        f"<rows>{rows_xml(ds, rows)}</rows><cols>{'[' + ds + '].' + cols if cols else ''}</cols>"
         f"</table>{sid('ws-' + name)}</worksheet>"
     )
+
+
+HYPER_TYPES = {"integer": "BIG_INT", "real": "DOUBLE", "string": "TEXT", "datetime": "TIMESTAMP", "date": "DATE"}
+
+
+def write_hyper(key, path, out_path):
+    """Write the CSV into a Tableau .hyper extract (schema Extract, table Extract)."""
+    import pandas as pd
+    from tableauhyperapi import (HyperProcess, Telemetry, Connection, CreateMode, TableDefinition,
+                                 SqlType, TableName, Inserter, NULLABLE)
+    df = pd.read_csv(path)
+    cols = []
+    for c in df.columns:
+        t = TYPES[c][0]
+        cols.append(TableDefinition.Column(c, getattr(SqlType, HYPER_TYPES[t].lower())(), NULLABLE))
+        if t == "datetime":
+            df[c] = pd.to_datetime(df[c])
+    table = TableDefinition(TableName("Extract", "Extract"), cols)
+    with HyperProcess(Telemetry.DO_NOT_SEND_USAGE_DATA_TO_TABLEAU) as hp:
+        with Connection(hp.endpoint, str(out_path), CreateMode.CREATE_AND_REPLACE) as con:
+            con.catalog.create_schema("Extract")
+            con.catalog.create_table(table)
+            rows = []
+            for rec in df.itertuples(index=False):
+                row = []
+                for c, v in zip(df.columns, rec):
+                    if pd.isna(v):
+                        row.append(None)
+                    elif TYPES[c][0] == "integer":
+                        row.append(int(v))
+                    elif TYPES[c][0] == "datetime":
+                        row.append(v.to_pydatetime())
+                    else:
+                        row.append(v)
+                rows.append(row)
+            with Inserter(con, table) as ins:
+                ins.add_rows(rows)
+                ins.execute()
 
 
 def build():
@@ -113,7 +165,7 @@ def build():
     # 1. Funnel
     step, users, fv = ci("Calculation_STEP"), ci("users", "Sum", "qk"), ci("variant")
     sheets.append(("Checkout Funnel", worksheet(
-        "Checkout Funnel", "funnel", f"{step}", f"{users}",
+        "Checkout Funnel", "funnel", (step, fv), f"{users}",
         [("Calculation_STEP", step, "None", "nominal"), ("users", users, "Sum", "quantitative"),
          ("variant", fv, "None", "nominal")], color=fv, text=users)))
     # 2. Conversion by variant
@@ -126,7 +178,7 @@ def build():
                        ("region", "Conversion by Region")]:
         d = ci(dim)
         sheets.append((title, worksheet(
-            title, "sessions", f"{d}*[{DS['sessions']}].{variant}" if False else d, cvr,
+            title, "sessions", (d, variant), cvr,
             [(dim, d, "None", "nominal"), ("variant", variant, "None", "nominal"),
              ("Calculation_CVR", cvr, "User", "quantitative")],
             color=variant, text=cvr)))
@@ -145,13 +197,16 @@ def build():
         (names[2], 0, 380, 467, 330), (names[3], 467, 380, 467, 330), (names[4], 934, 380, 466, 330),
         (names[5], 0, 710, 1400, 340),
     ]
-    zones = f"<zone h='50' id='{next(zid)}' type-v2='title' w='{W}' x='0' y='0' />"
-    zones += "".join(f"<zone h='{h}' id='{next(zid)}' name={qa(n)} type-v2='visual' w='{w}' x='{x}' y='{y}' />"
+    # Tableau stores zone geometry on a 0-100000 scale relative to the dashboard size
+    sx = lambda v: round(v * 100000 / W)
+    sy = lambda v: round(v * 100000 / H)
+    zones = f"<zone h='{sy(50)}' id='{next(zid)}' type-v2='title' w='100000' x='0' y='0' />"
+    zones += "".join(f"<zone h='{sy(h)}' id='{next(zid)}' name={qa(n)} type-v2='visual' w='{sx(w)}' x='{sx(x)}' y='{sy(y)}' />"
                      for n, x, y, w, h in layout)
     dash = (f"<dashboard name='Checkout A/B Test Dashboard'><style /><size maxheight='{H}' maxwidth='{W}' minheight='{H}' "
             f"minwidth='{W}' sizing-mode='fixed' /><datasources />"
-            f"<zones><zone h='{H}' id='2' layout-strategy-id='flow' type-v2='layout-basic' w='{W}' x='0' y='0'>{zones}</zone></zones>"
-            f"<devicelayouts><devicelayout auto-generated='true' name='Phone' /></devicelayouts>"
+            f"<zones><zone h='100000' id='2' type-v2='layout-basic' w='100000' x='0' y='0'>{zones}</zone></zones>"
+            f"<devicelayouts><devicelayout name='Phone' /></devicelayouts>"
             f"{sid('dash')}</dashboard>")
     windows = "".join(f"<window class='worksheet' name={qa(n)}><cards />{sid('win-' + n)}</window>" for n in names)
     windows += ("<window class='dashboard' maximized='true' name='Checkout A/B Test Dashboard'><viewpoints>"
@@ -171,8 +226,12 @@ def build():
     twb_path.write_text(twb, encoding="utf-8")
     with zipfile.ZipFile(OUT_DIR / "checkout_ab_dashboard.twbx", "w", zipfile.ZIP_DEFLATED) as z:
         z.write(twb_path, "checkout_ab_dashboard.twb")
-        for p in SOURCES.values():
+        for key, p in SOURCES.items():
             z.write(p, f"Data/{p.name}")
+            hyper = OUT_DIR / f"{key}.hyper"
+            write_hyper(key, p, hyper)
+            z.write(hyper, f"Data/Extracts/{key}.hyper")
+            hyper.unlink()
     print("wrote", twb_path, OUT_DIR / "checkout_ab_dashboard.twbx")
 
 
