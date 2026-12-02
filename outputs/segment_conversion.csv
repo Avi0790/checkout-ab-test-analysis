@@ -1,0 +1,13 @@
+dimension,segment,control_sessions,treatment_sessions,control_cvr_pct,treatment_cvr_pct
+device,desktop,21617,21870,12.67,14.02
+device,mobile,34761,34775,9.38,10.21
+device,tablet,3511,3466,10.28,12.2
+region,Midwest,12051,12134,10.57,11.43
+region,Northeast,12051,12186,10.42,12.03
+region,South,22598,22779,10.48,11.83
+region,West,13189,13012,11.09,11.47
+traffic_source,direct,8960,8998,9.88,10.2
+traffic_source,email,8974,9033,12.96,13.75
+traffic_source,organic_search,17951,17940,10.46,11.62
+traffic_source,paid_search,14971,14973,11.24,12.99
+traffic_source,social,9033,9167,8.35,9.27

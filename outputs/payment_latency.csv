@@ -1,0 +1,13 @@
+device,latency_band,checkouts,median_latency_ms,payment_to_purchase_pct,share_of_device_checkouts_pct
+desktop,1: <1s,5890,695.0,85.82,63.5
+desktop,2: 1-2s,3081,1239.0,83.85,33.2
+desktop,3: 2-3s,269,2195.0,84.42,2.9
+desktop,4: 3s+,37,3307.0,66.67,0.4
+mobile,1: <1s,2758,803.0,86.47,22.3
+mobile,2: 1-2s,6964,1416.0,83.95,56.2
+mobile,3: 2-3s,2070,2336.0,80.74,16.7
+mobile,4: 3s+,596,3434.0,76.96,4.8
+tablet,1: <1s,826,685.0,84.49,64.1
+tablet,2: 1-2s,419,1233.0,82.33,32.5
+tablet,3: 2-3s,41,2260.0,75.0,3.2
+tablet,4: 3s+,2,3921.0,50.0,0.2

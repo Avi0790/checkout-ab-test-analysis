@@ -1,0 +1,4 @@
+device,control_cvr_pct,treatment_cvr_pct,relative_lift_pct,p_value
+desktop,12.67,14.02,10.7,3.4e-05
+mobile,9.38,10.21,8.8,0.00026
+tablet,10.28,12.2,18.7,0.011

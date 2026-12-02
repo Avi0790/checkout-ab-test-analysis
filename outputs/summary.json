@@ -1,0 +1,26 @@
+{
+  "sessions": 120000,
+  "control_sessions": 59889,
+  "treatment_sessions": 60111,
+  "srm_chi2_p": 0.522,
+  "control_cvr_pct": 10.62,
+  "treatment_cvr_pct": 11.71,
+  "absolute_lift_pct_points": 1.09,
+  "relative_lift_pct": 10.2,
+  "lift_95ci_pct_points": [
+    0.73,
+    1.45
+  ],
+  "z_stat": 5.99,
+  "p_value": 2.1e-09,
+  "control_median_aov": 79.5,
+  "treatment_median_aov": 77.63,
+  "control_mean_aov": 92.41,
+  "treatment_mean_aov": 90.54,
+  "aov_mann_whitney_p": 0.172,
+  "mobile_median_payment_latency_ms": 1411.0,
+  "desktop_median_payment_latency_ms": 861.0,
+  "mobile_share_checkouts_over_2s_pct": 21.5,
+  "mobile_payment_to_purchase_lt1s_pct": 86.47,
+  "mobile_payment_to_purchase_3s_plus_pct": 76.96
+}

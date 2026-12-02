@@ -1,0 +1,11 @@
+variant,step_order,step,users,pct_of_sessions,step_conversion_pct
+control,1,session,59889.0,100.0,
+control,2,added_to_cart,19147.0,31.97,31.97
+control,3,started_checkout,11427.0,19.08,59.68
+control,4,submitted_payment,7536.0,12.58,65.95
+control,5,purchased,6362.0,10.62,84.42
+treatment,1,session,60111.0,100.0,
+treatment,2,added_to_cart,19303.0,32.11,32.11
+treatment,3,started_checkout,11526.0,19.17,59.71
+treatment,4,submitted_payment,8376.0,13.93,72.67
+treatment,5,purchased,7040.0,11.71,84.05
