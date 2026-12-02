@@ -28,8 +28,16 @@ funnel to find what still loses buyers, especially on mobile.
 - 21.5% of mobile checkouts wait more than 2s for the payment page.
 - Payment completion on mobile falls from 86.5% (<1s) to 77.0% (3s+).
 
-Next step: roll out to desktop first, then fix mobile payment-page performance (lazy-load the payment SDK,
-cache tokenisation) before the full mobile rollout to capture more of the lift.
+## What I'd recommend
+
+1. **Ship the new checkout.** Conversion went from 10.62% to 11.71% (+1.09 pts, 95% CI +0.73 to +1.45) with no
+   change in order value. On 60K sessions per variant that is roughly 650 extra orders.
+2. **Roll out to desktop and tablet first.** Both gained more than mobile, and nothing is holding them back.
+3. **Fix mobile payment speed before the full mobile rollout.** 21.5% of mobile checkouts wait over 2 seconds for the
+   payment page, and completion drops from 86.5% to 77.0% once the wait passes 3 seconds. Lazy-loading the payment
+   SDK and caching card tokenisation should recover part of that.
+4. **Keep watching after launch.** Track conversion and average order value weekly for a month to check the lift holds
+   once the novelty wears off.
 
 ![Funnel](outputs/figures/funnel_by_variant.png)
 ![Latency](outputs/figures/latency_vs_completion.png)
