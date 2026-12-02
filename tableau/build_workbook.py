@@ -129,7 +129,7 @@ def build():
             title, "sessions", f"{d}*[{DS['sessions']}].{variant}" if False else d, cvr,
             [(dim, d, "None", "nominal"), ("variant", variant, "None", "nominal"),
              ("Calculation_CVR", cvr, "User", "quantitative")],
-            color=variant, text=cvr, sort=(d, cvr, "DESC"))))
+            color=variant, text=cvr)))
     # 6. Latency vs completion
     band, dev, comp = ci("latency_band"), ci("device"), ci("payment_to_purchase_pct", "Avg", "qk")
     sheets.append(("Payment Latency vs Completion", worksheet(
@@ -148,10 +148,11 @@ def build():
     zones = f"<zone h='50' id='{next(zid)}' type-v2='title' w='{W}' x='0' y='0' />"
     zones += "".join(f"<zone h='{h}' id='{next(zid)}' name={qa(n)} type-v2='visual' w='{w}' x='{x}' y='{y}' />"
                      for n, x, y, w, h in layout)
-    dash = (f"<dashboard name='Checkout A/B Test Dashboard'><size maxheight='{H}' maxwidth='{W}' minheight='{H}' "
+    dash = (f"<dashboard name='Checkout A/B Test Dashboard'><style /><size maxheight='{H}' maxwidth='{W}' minheight='{H}' "
             f"minwidth='{W}' sizing-mode='fixed' /><datasources />"
             f"<zones><zone h='{H}' id='2' layout-strategy-id='flow' type-v2='layout-basic' w='{W}' x='0' y='0'>{zones}</zone></zones>"
-            f"</dashboard>")
+            f"<devicelayouts><devicelayout auto-generated='true' name='Phone' /></devicelayouts>"
+            f"{sid('dash')}</dashboard>")
     windows = "".join(f"<window class='worksheet' name={qa(n)}><cards />{sid('win-' + n)}</window>" for n in names)
     windows += ("<window class='dashboard' maximized='true' name='Checkout A/B Test Dashboard'><viewpoints>"
                 + "".join(f"<viewpoint name={qa(n)} />" for n in names) + "</viewpoints><active id='-1' />" + sid("win-dash") + "</window>")
