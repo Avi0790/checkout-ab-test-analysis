@@ -1,0 +1,3 @@
+# Only needed to rebuild the Tableau workbook (tableau/build_workbook.py)
+-r requirements.txt
+tableauhyperapi

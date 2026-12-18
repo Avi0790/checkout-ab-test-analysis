@@ -18,6 +18,7 @@
   "control_mean_aov": 92.41,
   "treatment_mean_aov": 90.54,
   "aov_mann_whitney_p": 0.172,
+  "device_interaction_p": 0.43,
   "mobile_median_payment_latency_ms": 1411.0,
   "desktop_median_payment_latency_ms": 861.0,
   "mobile_share_checkouts_over_2s_pct": 21.5,
