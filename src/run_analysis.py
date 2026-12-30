@@ -5,6 +5,7 @@ import duckdb
 import numpy as np
 import pandas as pd
 from scipy import stats
+import statsmodels.formula.api as smf
 from statsmodels.stats.proportion import proportions_ztest, confint_proportions_2indep
 import matplotlib
 matplotlib.use("Agg")
@@ -14,6 +15,14 @@ import seaborn as sns
 ROOT = Path(__file__).resolve().parents[1]
 SQL, OUT, FIG = ROOT / "sql", ROOT / "outputs", ROOT / "outputs" / "figures"
 FIG.mkdir(parents=True, exist_ok=True)
+
+
+def device_interaction_p(df):
+    """Does the lift differ by device? Likelihood-ratio test of the variant x device interaction."""
+    d = df.assign(treated=(df.variant == "treatment").astype(int))
+    same_lift = smf.logit("purchased ~ treated + C(device)", d).fit(disp=0)
+    own_lift = smf.logit("purchased ~ treated * C(device)", d).fit(disp=0)
+    return float(stats.chi2.sf(2 * (own_lift.llf - same_lift.llf), own_lift.df_model - same_lift.df_model))
 
 
 def main():
@@ -47,10 +56,12 @@ def main():
     for d, g in df.groupby("device"):
         gt, gc = g[g.variant == "treatment"], g[g.variant == "control"]
         _, pd_ = proportions_ztest([gt.purchased.sum(), gc.purchased.sum()], [len(gt), len(gc)])
+        dlo, dhi = confint_proportions_2indep(gt.purchased.sum(), len(gt), gc.purchased.sum(), len(gc), method="wald")
         dev.append({"device": d, "control_cvr_pct": round(100 * gc.purchased.mean(), 2),
                     "treatment_cvr_pct": round(100 * gt.purchased.mean(), 2),
                     "relative_lift_pct": round(100 * (gt.purchased.mean() / gc.purchased.mean() - 1), 1),
-                    "p_value": float(f"{pd_:.2g}")})
+                    "p_value": float(f"{pd_:.2g}"),
+                    "lift_ci_low_pts": round(100 * dlo, 2), "lift_ci_high_pts": round(100 * dhi, 2)})
     dev = pd.DataFrame(dev)
 
     mob = lat[lat.device == "mobile"].set_index("latency_band")
@@ -66,6 +77,7 @@ def main():
         "control_median_aov": round(float(aov_c.median()), 2), "treatment_median_aov": round(float(aov_t.median()), 2),
         "control_mean_aov": round(float(aov_c.mean()), 2), "treatment_mean_aov": round(float(aov_t.mean()), 2),
         "aov_mann_whitney_p": round(float(p_aov), 3),
+        "device_interaction_p": round(device_interaction_p(df), 2),
         "mobile_median_payment_latency_ms": round(float(df[(df.device == "mobile")].payment_page_latency_ms.median()), 0),
         "desktop_median_payment_latency_ms": round(float(df[(df.device == "desktop")].payment_page_latency_ms.median()), 0),
         "mobile_share_checkouts_over_2s_pct": round(float(mob.loc[["3: 2-3s", "4: 3s+"], "share_of_device_checkouts_pct"].sum()), 1),
